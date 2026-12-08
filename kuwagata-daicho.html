@@ -366,12 +366,19 @@ label.unit.days::after { bottom: 9px; }
 .lbl-stage { margin-left: auto; font-size: 8.2pt; color: #5d6860; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .lbl-line { color: #1a1e1b; font-family: var(--f-data); font-weight: 700; font-size: 10pt; }
 .lbl-sp { font-weight: 700; font-size: 8.6pt; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 種類・産地が長いときは、産地だけ文字を小さくして2行まで折り返す（2026-12-08）。種類の大きさは変えない。
+   2行目は産地の書き始めの位置にそろえる（左に種類、右に産地の欄）。それでも入らない分は2行目の終わりを「…」にする */
+.lbl-sp.two { display: flex; align-items: center; gap: 0; white-space: normal; text-overflow: clip; }
+.lbl-sp.two .sp-head { flex: none; white-space: nowrap; }
+.lbl-sp.two .loc { flex: 1; min-width: 0; font-size: 7pt; line-height: 1.2; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .lbl-par { display: grid; grid-template-columns: 1fr 1fr; gap: 2mm; font-family: var(--f-data); font-size: 7.4pt; }
 .lbl-par span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lbl-ex { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 7.4pt; }
 .lbl-ex col.c-k { width: 9.5mm; } .lbl-ex col.c-d { width: 16.5mm; } .lbl-ex col.c-g { width: 10mm; } .lbl-ex col.c-b { width: 15mm; }
 .lbl-ex th, .lbl-ex td { border: .2mm solid #8a948c; padding: 0 .8mm; height: 3.95mm; text-align: center; font-weight: 400; font-family: var(--f-data); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lbl-ex td.l { text-align: left; font-family: var(--f-body); }
+/* 日付の欄（2列目）：iPhoneの印刷で文字が大きくて切れるので、少し小さくして余白をつめる（2026-12-06） */
+.lbl-ex td:nth-child(2) { font-size: 6.4pt; padding: 0 .3mm; letter-spacing: -.02em; }
 .lbl-ex th { color: #3d4640; font-family: var(--f-body); font-size: 6.6pt; text-align: left; }
 .lbl-ex tr.hd th { height: 3.2mm; color: #5d6860; font-size: 6.2pt; text-align: center; }
 .lbl-ex .k { color: #5d6860; font-size: 6.4pt; margin-right: 1mm; }
@@ -587,6 +594,7 @@ label.unit.days::after { bottom: 9px; }
 // 版の切り替え：あっきーさん用は "main"。ベータ版のファイル（kuwagata-daicho-beta.html）は、この1行だけ "beta" にしたコピー
 const EDITION = "main";
 const BETA = EDITION === "beta";
+const SESSION_PREFIX = BETA ? "kuwagata-beta:" : "kuwagata:"; // タブの一時的な覚え書き（Googleのログインなど）も本体と分ける
 const STAGES =["卵", "幼虫(1令)", "幼虫(2令)", "幼虫(3令)", "前蛹", "蛹", "成虫", "死亡"];
 const stageGroup = s => !s ? "larva" : s === "卵" || s.startsWith("幼虫") ? "larva" : s === "前蛹" || s === "蛹" ? "pupa" : s === "成虫" ? "adult" : s === "死亡" ? "dead" : "larva";
 // 死亡・販売・譲渡した個体は「履歴」に分ける
@@ -820,25 +828,25 @@ const meta = {
 };
 /* ---------- ご利用の前に（注意書き・免責事項） ---------- */
 // 文面を変えたら TERMS_VER を新しい日付にする（同意した端末にも、もう一度出る）
-const TERMS_VER = "2026-11-20-3"; // 画面には先頭の日付だけ出す
+const TERMS_VER = BETA ? "2026-12-03-1" : "2026-11-20-3"; // 画面には先頭の日付だけ出す
 function termsHtml(first) {
   return `<h2 id="termsTitle">ご利用の前に（注意書き・免責事項）</h2>
     <p>クワガタ飼育台帳（ベータ版）をお使いいただき、ありがとうございます。使い始める前に、次のことをお読みください。</p>
     <h3>1. 記録の保存場所</h3>
-    ${BETA ? `<p>記録は、お使いのスマホ・PCのブラウザの中に保存されます。作者（Dorcus Laboratory）が見ることはできません。</p>
-    <p>通信料などの費用は、ご自身でご負担ください。</p>` : `<p>記録は、お使いのスマホ・PCのブラウザの中に保存されます。Googleドライブ同期を使うときは、ご自分のGoogleドライブにも保存されます。どちらも、作者（Dorcus Laboratory）が見ることはできません。</p>
-    <p>Googleドライブの空きが足りなくなって有料のプランが必要になったときや、通信料などの費用は、ご自身でご負担ください。</p>`}
+    <p>記録は、お使いのスマホ・PCのブラウザの中に保存されます。Googleドライブ同期を使うときは、ご自分のGoogleドライブにも保存されます。どちらも、作者（Dorcus Laboratory）が見ることはできません。</p>
+    <p>Googleドライブの空きが足りなくなって有料のプランが必要になったときや、通信料などの費用は、ご自身でご負担ください。</p>
     <h3>2. バックアップのお願い</h3>
     <p>次のようなときに、記録が消えることがあります。</p>
     <ul><li>ホーム画面のアイコンを消したとき</li><li>ブラウザの履歴・データを消したとき</li><li>機種を変えたとき、スマホ・PCが壊れたとき</li></ul>
-    <p>${BETA ? "「バックアップ」から、こまめにバックアップファイルを保存してください。別の端末に移すときも、このファイルを使います。" : "「バックアップ・同期」から、こまめにバックアップファイルを保存するか、Googleドライブ同期をお使いください。"}</p>
+    <p>「バックアップ・同期」から、こまめにバックアップファイルを保存するか、Googleドライブ同期をお使いください。</p>
+    ${BETA ? `<p>iPhoneでは、Safariを使っていても、このアプリを7日分ほど開いて操作しないと、記録が消えることがあります。ホーム画面のアイコンから開く場合も同じです。</p>` : ""}
     <h3>3. ベータ版であること</h3>
-    <p>まだ試しに使っていただく段階のため、不具合が出ることがあります。気づいたことは、XのDMで教えてください。</p>
+    <p>${BETA ? "無料で公開している試しの版です。動作の保証はなく、不具合が出ることがあります。気づいたことはXのDMで教えてください（お返事や直しをお約束するものではありません）。" : "まだ試しに使っていただく段階のため、不具合が出ることがあります。気づいたことは、XのDMで教えてください。"}</p>
     <h3>4. 責任の範囲</h3>
     <p>次のことについて、作者は責任を負いかねます。</p>
     <ul><li>記録が消えたり、壊れたりしたこと</li><li>記録・お知らせ（交換予定・割り出し予定など）の間違いや遅れによって、個体が死亡したり、飼育に影響が出たりしたこと</li><li>このアプリを使った販売・譲渡などの取引で起きたトラブル</li></ul>
     <h3>5. 変更・終了</h3>
-    <p>アプリの中身は、予告なく変わったり、提供を終えたりすることがあります。ベータ版のあとの扱いは、決まり次第お知らせします。</p>
+    <p>アプリの中身は、予告なく変わったり、提供を終えたりすることがあります。${BETA ? "" : "ベータ版のあとの扱いは、決まり次第お知らせします。"}</p>
     <h3>6. 禁止すること</h3>
     <p>このアプリのファイルを、ほかの人に配ったり、作り変えて配ったり、売ったりすることはおやめください。これに反して作者に損害が出たときは、その損害の賠償を求めることがあります。</p>
     <p class="hint">${TERMS_VER.slice(0, 10)} 版 ・ 作者：Dorcus Laboratory（X @01Dorcus）</p>
@@ -849,7 +857,8 @@ function termsHtml(first) {
 function showTerms(first) { $("termsBox").innerHTML = termsHtml(first); $("terms").hidden = false; $("termsBox").scrollTop = 0; }
 /* ---------- QRコード（外の部品を使わず、ここで作る。バイトモード・誤り訂正M・型番1〜10） ---------- */
 // 中身は「アプリのアドレス＋#b=個体のid」など。iPhoneのカメラで読むと、アプリが開いてその画面へ進む
-const APP_URL = "https://sawarabi21c.github.io/kuwagata-daicho/" + (BETA ? "kuwagata-daicho-beta.html" : "kuwagata-daicho.html");
+// アドレスは、いま開いているページから作る（公開する場所が変わっても合うように）。ファイルを直接開いたときは空
+const APP_URL = /^https?:$/.test(location.protocol) ? location.origin + location.pathname.replace(/index\.html$/, "") : "";
 const QR = (() => {
   const EXP = new Array(512), LOG = new Array(256);
   for (let i = 0, x = 1; i < 255; i++) { EXP[i] = x; LOG[x] = i; x <<= 1; if (x & 256) x ^= 0x11d; }
@@ -991,14 +1000,14 @@ const qrFor = route => QR.svg(`${APP_URL}#${route}`);
 // アドレスの # の後ろを覚えておき（Googleにつなぎ直すために一度ページを移っても残るように）、記録を読み終えてから画面を開く
 function takeRoute() {
   if (!/^#(b|p|sell)=/.test(location.hash)) return;
-  try { sessionStorage.setItem("kuwagata:route", location.hash.slice(1)); } catch {}
+  try { sessionStorage.setItem(SESSION_PREFIX + "route", location.hash.slice(1)); } catch {}
   history.replaceState(null, "", location.pathname + location.search);
 }
 // 開けたら true。まだこの端末に記録が無いときは false（同期のあとにもう一度ためす）
 function runRoute(final = false) {
-  let r = ""; try { r = sessionStorage.getItem("kuwagata:route") || ""; } catch {}
+  let r = ""; try { r = sessionStorage.getItem(SESSION_PREFIX + "route") || ""; } catch {}
   if (!r) return true;
-  const q = new URLSearchParams(r), done = () => { try { sessionStorage.removeItem("kuwagata:route"); } catch {} return true; };
+  const q = new URLSearchParams(r), done = () => { try { sessionStorage.removeItem(SESSION_PREFIX + "route"); } catch {} return true; };
   if (q.get("b")) {
     const b = state.beetles.find(x => x.id === q.get("b"));
     if (!b) { if (final) { toast("この個体は、この端末の台帳にありません（同期を確かめてください）"); return done(); } return false; }
@@ -1029,10 +1038,10 @@ function runRoute(final = false) {
 // 写真（image・photos・imageInfo）は共有しない（撮った端末にだけ残す）。設定（masters）は丸ごと、あとから直したほうを残す。
 // ログインは Google の OAuth（ブラウザの中だけで完結する形。ページが一度 Google に移って戻ってくる）。許可は drive.file（このアプリで作ったファイルだけ）。
 // テストのときは window.__syncFileName で別の名前のファイルを使う（本物の記録のファイルにテストのデータを混ぜないため）
-const SYNC_FILE_NAME = "kuwagata-daicho-sync.json";
+const SYNC_FILE_NAME = BETA ? "kuwagata-daicho-beta-sync.json" : "kuwagata-daicho-sync.json"; // ベータ版は本体の記録と混ざらないように別の名前
 const syncFile = () => window.__syncFileName || SYNC_FILE_NAME;
 // 写真を置くドライブのフォルダ（テストのときは window.__photoFolderName）
-const PHOTO_FOLDER_NAME = "kuwagata-daicho-photos";
+const PHOTO_FOLDER_NAME = BETA ? "kuwagata-daicho-beta-photos" : "kuwagata-daicho-photos";
 const photoFolderName = () => window.__photoFolderName || PHOTO_FOLDER_NAME;
 // あっきーさんの Google のクライアントID（2026-11-18 作成。秘密の値ではない）。設定の画面で別のものに変えることもできる
 const DEFAULT_CLIENT_ID = "291168064764-6232pbuj4hcagsumg15r584eg327lt9m.apps.googleusercontent.com";
@@ -1043,23 +1052,23 @@ const SYNC_STORES = ["beetles", "pairs", "money", "stock"];
 const PHOTO_FIELDS = ["image", "photos", "imageInfo", "photoWait"];
 state.sync = { status: "", busy: false, pending: false, error: "" };
 state.tombs = [];
-const syncOn = () => !BETA && meta.get("syncOn") === "1"; // ベータ版は同期を使わない（2026-11-20 決定）
+const syncOn = () => meta.get("syncOn") === "1";
 const syncAuto = () => meta.get("syncMode") !== "manual"; // 端末ごと。決めていなければ自動
 const syncClientId = () => (meta.get("syncClientId") || "").trim() || DEFAULT_CLIENT_ID;
 const canSync = () => /^https?:$/.test(location.protocol);
 const redirectUri = () => location.origin + location.pathname.replace(/index\.html$/, "");
 function syncTokenGet() {
-  try { const t = JSON.parse(sessionStorage.getItem("kuwagata:token") || "null"); return t && t.exp > Date.now() + 60000 ? t.token : ""; } catch { return ""; }
+  try { const t = JSON.parse(sessionStorage.getItem(SESSION_PREFIX + "token") || "null"); return t && t.exp > Date.now() + 60000 ? t.token : ""; } catch { return ""; }
 }
 // Google から戻ってきたとき：アドレスの # の後ろにある token を受け取り、アドレスからは消す
 function syncTakeRedirect() {
   if (!location.hash.includes("access_token=") && !location.hash.includes("error=")) return;
   const q = new URLSearchParams(location.hash.slice(1));
   history.replaceState(null, "", location.pathname + location.search);
-  let expected = ""; try { expected = sessionStorage.getItem("kuwagata:oauthState") || ""; sessionStorage.removeItem("kuwagata:oauthState"); } catch {}
+  let expected = ""; try { expected = sessionStorage.getItem(SESSION_PREFIX + "oauthState") || ""; sessionStorage.removeItem(SESSION_PREFIX + "oauthState"); } catch {}
   if (!expected || q.get("state") !== expected) { state.sync.error = "Googleからの戻りを確かめられませんでした。もう一度つないでください"; return; }
   if (q.get("access_token")) {
-    try { sessionStorage.setItem("kuwagata:token", JSON.stringify({ token: q.get("access_token"), exp: Date.now() + (+q.get("expires_in") || 3600) * 1000 })); } catch {}
+    try { sessionStorage.setItem(SESSION_PREFIX + "token", JSON.stringify({ token: q.get("access_token"), exp: Date.now() + (+q.get("expires_in") || 3600) * 1000 })); } catch {}
     meta.set("syncOn", "1"); meta.set("syncConsented", "1");
   } else if (q.get("error") === "interaction_required" || q.get("error") === "login_required" || q.get("error") === "consent_required") {
     state.sync.error = "Googleにつなぎ直してください";
@@ -1071,7 +1080,7 @@ function syncConnect(silent = false) {
   const id = syncClientId();
   if (!id) return toast("先にクライアントIDを入れてください");
   const st = Math.random().toString(36).slice(2) + Date.now().toString(36);
-  try { sessionStorage.setItem("kuwagata:oauthState", st); if (silent) sessionStorage.setItem("kuwagata:silentTried", "1"); } catch {}
+  try { sessionStorage.setItem(SESSION_PREFIX + "oauthState", st); if (silent) sessionStorage.setItem(SESSION_PREFIX + "silentTried", "1"); } catch {}
   const p = new URLSearchParams({ client_id: id, redirect_uri: redirectUri(), response_type: "token", scope: SYNC_SCOPE, include_granted_scopes: "true", state: st });
   if (silent) p.set("prompt", "none");
   location.assign("https://accounts.google.com/o/oauth2/v2/auth?" + p.toString());
@@ -1082,7 +1091,7 @@ const realDrive = {
     const token = syncTokenGet();
     if (!token) { const e = new Error("token"); e.auth = true; throw e; }
     const r = await fetch(url, { ...opt, headers: { ...(opt.headers || {}), Authorization: "Bearer " + token } });
-    if (r.status === 401) { try { sessionStorage.removeItem("kuwagata:token"); } catch {} const e = new Error("401"); e.auth = true; throw e; }
+    if (r.status === 401) { try { sessionStorage.removeItem(SESSION_PREFIX + "token"); } catch {} const e = new Error("401"); e.auth = true; throw e; }
     if (!r.ok) throw new Error("drive " + r.status);
     return r;
   },
@@ -1408,14 +1417,13 @@ function renderSyncInfo() {
   if (state.mode === "backup" && !$("overlay").hidden && $("syncBox")) $("syncBox").outerHTML = syncBoxHtml();
 }
 function syncBoxHtml() {
-  if (BETA) return "";
   const last = meta.get("syncLast");
   if (!canSync()) return `<div class="box" id="syncBox"><h3 class="section-title">Googleドライブで同期</h3><p class="hint">いまはパソコンのファイルから開いているので、同期はできません。GitHubに置いたアプリ（https:// で始まるアドレス）で開くと使えます。くわしくは保管庫のノート「スマホ版の準備（GitHubとGoogle）」を見てください。</p></div>`;
   return `<div class="box" id="syncBox">
     <h3 class="section-title">Googleドライブで同期</h3>
     <p class="hint">PCとスマホで同じ記録を使えます。ドライブの「${syncFile()}」に記録を、フォルダ「${photoFolderName()}」に写真を1枚ずつ書き出します。同じものを両方で直したときは、あとから直したほうが残ります。写真はどちらの端末で足しても両方に届きます（はじめての同期は、写真の枚数が多いと時間がかかります。スマホの電波も使います）。アプリで消した写真は、ドライブのごみ箱へ移ります。</p>
     <div class="fields">
-      <label class="wide">クライアントID（Googleで作ったもの）<input type="text" id="syncClientId" value="${esc(syncClientId())}" placeholder="〜.apps.googleusercontent.com"></label>
+      <label class="wide"${BETA ? ' style="display:none"' : ""}>クライアントID（Googleで作ったもの）<input type="text" id="syncClientId" value="${esc(syncClientId())}" placeholder="〜.apps.googleusercontent.com"></label>
       <label>この端末の同期<select id="syncMode"><option value="auto"${syncAuto() ? " selected" : ""}>自動（開いたとき・保存したあと）</option><option value="manual"${syncAuto() ? "" : " selected"}>手動（ボタンを押したときだけ）</option></select></label>
       <p class="hint" style="align-self:end;margin:0 0 8px">状態：${esc(!syncOn() ? "つないでいません" : state.sync.busy ? "同期しています…" : state.sync.error || "つないでいます")}${last ? `<br>最後の同期：${esc(fmtStamp(last))}` : ""}</p>
     </div>
@@ -3764,6 +3772,15 @@ function labelOpts() {
   document.querySelectorAll("[data-lbopt]").forEach(c => { const [m, k] = c.dataset.lbopt.split("|"); o[m][k] = c.checked; });
   return o;
 }
+// 種類・産地の行。1行に入らない長さのときは「two」を付けて、産地だけ小さい文字にして2行にする（2026-12-08 あっきーさんの希望。種類・累代の大きさは変えない）
+// 長さは全角を1、半角を0.55として数える。1行に入るのは、QRコードがあると約26、無いと約30（少し余裕をみて25・29で切り替える）
+function lblSpHtml(parts, loc, qr) {
+  const head = parts.filter(Boolean).join(" ・ ");
+  const t = [head, loc].filter(Boolean).join(" ・ ");
+  const w = [...t].reduce((s, c) => s + (/[\u0000-ÿ｡-ﾟ]/.test(c) ? .55 : 1), 0);
+  if (!loc || w <= (qr ? 25 : 29)) return `<div class="lbl-sp">${esc(t)}</div>`;
+  return `<div class="lbl-sp two">${head ? `<span class="sp-head">${esc(head + " ・ ")}</span>` : ""}<span class="loc">${esc(loc)}</span></div>`;
+}
 // 販売用ラベル：大きさ・羽化日を大きく、種類・累代・産地・種親・ブリーダー名。交換の記録と添加剤は出さない
 function saleLabelCell(b, o) {
   const f = o.sale, sz = typeof b.sizeMm === "number" ? b.sizeMm.toFixed(1) + "mm" : "";
@@ -3771,7 +3788,7 @@ function saleLabelCell(b, o) {
   const big = [f.size ? ["大きさ", sz] : null, f.eclosion ? ["羽化日", shortDate(b.eclosionDate)] : null, f.head && b.headWidth ? ["頭幅", b.headWidth + "mm"] : null].filter(Boolean);
   return `<div class="lbl">
     <div class="slb-head"><span class="lbl-name">${esc(nameOf(b))}</span>${b.sex === "♂" ? '<span class="lbl-sex m">♂</span>' : b.sex === "♀" ? '<span class="lbl-sex f">♀</span>' : ""}${f.logo ? `<span class="brand-name">${esc(brandText())}</span>${brandLogo()}` : ""}</div>
-    <div class="lbl-sp">${esc([b.species, ...(f.lineLoc ? [b.line, b.locality] : [])].filter(Boolean).join(" ・ "))}</div>
+    ${lblSpHtml([b.species, f.lineLoc ? b.line : ""], f.lineLoc ? b.locality : "", false)}
     ${big.length ? `<div class="slb-big">${big.map(([k, v]) => `<div><span class="k">${k}</span><span class="v">${esc(v || "")}</span></div>`).join("")}</div>` : ""}
     ${f.parents && par ? `<div class="slb-sub">種親 ${esc(par)}</div>` : ""}
     ${f.breeder ? `<div class="slb-sub">Breeder：${esc(b.breeder || state.masters.breederName || BRAND)}</div>` : ""}
@@ -3798,7 +3815,7 @@ function labelCell(b, o = labelOpts()) {
   const qr = o.mgmt.qr && b.id ? `<div class="lbl-qr">${qrFor("b=" + b.id)}</div>` : "";
   return `<div class="lbl${qr ? " has-qr" : ""}">${qr}
     <div class="lbl-head"><span class="lbl-name">${esc(nameOf(b))}</span>${b.sex === "♂" ? '<span class="lbl-sex m">♂</span>' : b.sex === "♀" ? '<span class="lbl-sex f">♀</span>' : ""}${isAdult(b) && b.sizeMm ? `<span class="lbl-size">${esc(b.sizeMm + "mm")}</span>` : ""}<span class="lbl-stage">${b.line ? `<b class="lbl-line">${esc(b.line)}</b>` : ""}${esc((adultNote + nextNote).replace(/^ ・ /, b.line ? " ・ " : ""))}</span></div>
-    <div class="lbl-sp">${esc([b.species, b.locality].filter(Boolean).join(" ・ "))}</div>
+    ${lblSpHtml([b.species], b.locality, !!qr)}
     <div class="lbl-par"><span>♂ ${esc(parent(b.fatherName, b.fatherSize))}</span><span>♀ ${esc(parent(b.motherName, b.motherSize))}</span></div>
     <table class="lbl-ex">
       <colgroup><col class="c-k"><col class="c-d"><col class="c-g"><col><col class="c-b"></colgroup>
@@ -3925,7 +3942,7 @@ function backupPanel() {
   const imp = state.pendingImport;
   return `
     <div class="panel-head">
-      <h2 id="panelTitle">${BETA ? "バックアップ" : "バックアップ・同期"}</h2>
+      <h2 id="panelTitle">バックアップ・同期</h2>
       <button class="close" type="button" data-close aria-label="閉じる">×</button>
     </div>
     ${syncBoxHtml()}
@@ -4676,7 +4693,7 @@ document.addEventListener("click", e => {
   if (t.hasAttribute("data-syncoff")) {
     if (!confirm("Googleドライブとの同期をやめますか？（この端末の記録も、ドライブのファイルも消えません）")) return;
     meta.set("syncOn", "0"); meta.set("syncConsented", "0");
-    try { sessionStorage.removeItem("kuwagata:token"); } catch {}
+    try { sessionStorage.removeItem(SESSION_PREFIX + "token"); } catch {}
     renderSyncInfo(); return renderPanel();
   }
   if (t.hasAttribute("data-picklogo")) return $("logoFile").click();
@@ -5422,7 +5439,9 @@ if (BETA) {
   document.title = "クワガタ飼育台帳（ベータ版）";
   document.querySelector("header h1").textContent = "クワガタ飼育台帳（ベータ版）";
   document.querySelector('meta[name="apple-mobile-web-app-title"]').content = "飼育台帳β";
-  $("backupBtn").textContent = "バックアップ";
+  const cr = document.createElement("p"); cr.className = "hint"; cr.id = "credit"; cr.style.textAlign = "center";
+  cr.innerHTML = '作者 Dorcus Laboratory（X <a href="https://x.com/01Dorcus" target="_blank" rel="noopener">@01Dorcus</a>）';
+  $("notice").parentElement.appendChild(cr);
 }
 takeRoute();
 syncTakeRedirect();
@@ -5466,7 +5485,7 @@ render();
   renderSyncInfo();
   // 同期：自動の端末は開いたときに読み込む。つなぎ直しが要るときは、前に許可していれば画面を出さずにつなぎ直す（1回だけ）
   const autoSync = syncOn() && canSync() && syncAuto();
-  let tried = false; try { tried = sessionStorage.getItem("kuwagata:silentTried") === "1"; } catch {}
+  let tried = false; try { tried = sessionStorage.getItem(SESSION_PREFIX + "silentTried") === "1"; } catch {}
   const silent = autoSync && !syncReady() && meta.get("syncConsented") === "1" && !tried && navigator.onLine;
   // QRから開いたとき：Googleへつなぎ直しに行くなら、画面はまだ開かない（戻ってきてから開く）。
   // 先に開くと、Googleへ移ったときに消えて、QRを2回読まないと開かなかった（2026-11-23 直した）
