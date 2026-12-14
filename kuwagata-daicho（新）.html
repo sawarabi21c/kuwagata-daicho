@@ -2267,6 +2267,75 @@ function listingCands() {
     ((c.species === first?.species) - (a.species === first?.species)) ||
     jaCmp(a.code || "", c.code || ""));
 }
+/* ---------- ♂に合う♀の候補（2026-12-14 あっきーさんの決まり。タランドゥスだけ） ----------
+   出品ごとにサイズ感をそろえるため、♂の大きさの帯で♀を絞る。大きさは切り捨てで数える（87.5mm → 87mm）。
+   羽化日の差は4か月以内。合う♀がいなければ、1つ上と1つ下の帯の♀を「隣の帯」として出す。選ぶのは人。
+   出品のルール（2026-12-12）：不全・親種・羽化から200日を超えた個体・♀57mm以上は出さない。同じ両親の兄弟は印を付けて出す */
+const PAIR_BANDS = [
+  { m: 91, f: [56, 56], t: "♂91mm以上（特別枠）", ft: "♀56mm以上" },
+  { m: 90, f: [55, 56], t: "♂90mm", ft: "♀55〜56mm" },
+  { m: 88, f: [54, 55], t: "♂88〜89mm", ft: "♀54〜55mm" },
+  { m: 86, f: [52, 53], t: "♂86〜87mm", ft: "♀52〜53mm" },
+  { m: 84, f: [0, 52], t: "♂84〜85mm", ft: "♀52mm以下" },
+  { m: 0, f: [0, 52], t: "♂83mm以下", ft: "♀52mm以下" },
+];
+const PAIR_MAX_DAYS = 200, PAIR_FEMALE_MAX = 57;
+const isFuzen = b => /不全/.test(`${b.rank || ""} ${b.memo || ""}`);
+const isParentStock = b => !!b.code && (state.beetles.some(x => x.fatherName === b.code || x.motherName === b.code) || state.pairs.some(p => p.maleName === b.code || p.femaleName === b.code));
+const within4Months = (a, c) => { const [x, y] = [a, c].sort(), t = new Date(x + "T00:00:00"); t.setMonth(t.getMonth() + 4); return y <= localDate(t); };
+const eclDiffDays = (a, c) => Math.round(Math.abs(new Date(a + "T00:00:00") - new Date(c + "T00:00:00")) / 86400000);
+function femaleCands(m) {
+  if (!m || m.sex !== "♂" || !/タランドゥス/.test(m.species || "")) return null;
+  if (typeof m.sizeMm !== "number" || !m.eclosionDate) return { why: "この♂は、大きさか羽化日が記録されていないので、♀の候補を出せません。" };
+  const bi = PAIR_BANDS.findIndex(x => Math.floor(m.sizeMm) >= x.m), band = PAIR_BANDS[bi];
+  const oldest = addDays(today(), -PAIR_MAX_DAYS), sib = new Set(siblings(m).map(x => x.id));
+  const pool = state.beetles.filter(f => f.sex === "♀" && f.species === m.species && isAdult(f) && !isArchived(f) && f.status !== "出品中"
+    && typeof f.sizeMm === "number" && f.eclosionDate && Math.floor(f.sizeMm) < PAIR_FEMALE_MAX && f.eclosionDate >= oldest
+    && !isFuzen(f) && !isParentStock(f) && within4Months(m.eclosionDate, f.eclosionDate));
+  const inBand = (f, x) => { const s = Math.floor(f.sizeMm); return s >= x.f[0] && s <= x.f[1]; };
+  let list = pool.filter(f => inBand(f, band)), near = false;
+  if (!list.length) {
+    const nb = [PAIR_BANDS[bi - 1], PAIR_BANDS[bi + 1]].filter(Boolean);
+    list = pool.filter(f => nb.some(x => inBand(f, x))); near = true;
+  }
+  list.sort((a, c) => eclDiffDays(m.eclosionDate, a.eclosionDate) - eclDiffDays(m.eclosionDate, c.eclosionDate) || c.sizeMm - a.sizeMm);
+  return { band, near, list: list.map(f => ({ b: f, sib: sib.has(f.id), diff: eclDiffDays(m.eclosionDate, f.eclosionDate) })) };
+}
+// 出品文の画面の「合う♀の候補」の欄。♂を1頭だけ選んだときに出す
+function femaleCandsHtml(picked) {
+  const ms = picked.filter(b => b.sex === "♂");
+  if (ms.length !== 1) return "";
+  const r = femaleCands(ms[0]);
+  if (!r) return "";
+  if (r.why) return `<p class="hint">${r.why}</p>`;
+  const on = new Set(picked.map(b => b.id));
+  const head = `<h3 class="section-title">この♂に合う♀の候補</h3>
+    <p class="hint">${esc(r.band.t)} → ${esc(r.band.ft)}、羽化日の差が4か月以内（大きさは切り捨てで数えます）。不全・親種・羽化から${PAIR_MAX_DAYS}日を超えた個体・♀${PAIR_FEMALE_MAX}mm以上・出品中の個体は出しません。羽化日が近い順です。</p>`;
+  if (!r.list.length) return head + `<p class="hint">合う♀がいません（隣の帯にもいません）。</p>`;
+  return head + (r.near ? `<p class="hint"><b>この帯に合う♀がいないので、隣の帯（1つ上・1つ下）の♀を出しています。</b></p>` : "") + `
+    <div class="tbl-wrap sale-list"><table class="tbl bulk-tbl">
+      <thead><tr><th></th><th>名前</th><th class="r">体長</th><th>羽化日</th><th class="r">羽化日の差</th><th></th></tr></thead>
+      <tbody>${r.list.map(({ b, sib, diff }) => `<tr>
+        <td><input type="checkbox" class="ls-fem" id="lf_${esc(b.id)}" data-id="${esc(b.id)}"${on.has(b.id) ? " checked" : ""}></td>
+        <td><label for="lf_${esc(b.id)}" class="num strong bk-name">${esc(nameOf(b))}</label></td>
+        <td class="r num">${b.sizeMm}mm</td>
+        <td class="num">${esc(fmtDate(b.eclosionDate))}</td>
+        <td class="r num">${diff}日</td>
+        <td>${sib ? '<span class="pill">兄弟</span> ' : ""}${r.near ? '<span class="pill">隣の帯</span>' : ""}</td>
+      </tr>`).join("")}</tbody>
+    </table></div>`;
+}
+// 候補のチェックを、上の表の個体のチェックに写す（上の表に出ていなければ足す）
+function toggleFemaleCand(id, on) {
+  let c = $("ls_" + id);
+  if (!c && on) {
+    const picked = [...document.querySelectorAll(".ls-pick:checked")].map(x => x.dataset.id);
+    $("lsRows").innerHTML = PICKERS.ls([...picked, id]).rows;
+    c = $("ls_" + id);
+  }
+  if (c) c.checked = on;
+  updateListing(true);
+}
 const listingRow = (b, on) => `<tr>
           <td><input type="checkbox" class="ls-pick" id="ls_${esc(b.id)}" data-id="${esc(b.id)}"${on ? " checked" : ""}></td>
           <td><label for="ls_${esc(b.id)}" class="num strong bk-name">${esc(nameOf(b))}</label>${b.status === "出品中" ? ' <span class="pill in">出品中</span>' : ""}</td>
@@ -2294,6 +2363,7 @@ function listingForm() {
         <thead><tr><th></th><th>名前</th><th>種別</th><th class="c">性別</th><th>状態</th><th class="r">体長</th></tr></thead>
         <tbody id="lsRows">${pk.rows}</tbody>
       </table></div>
+      <div id="lsFem"></div>
       <div class="row">
         <label class="check"><input type="checkbox" id="lsNew"> 「新成虫」を入れる</label>
         <label class="check"><input type="checkbox" id="lsAdd" checked> 添加剤の一文を入れる</label>
@@ -2319,6 +2389,7 @@ function updateListing(resetNew = false) {
   const picked = listingPicked();
   if (resetNew) $("lsNew").checked = picked.length > 0 && picked.filter(isAdult).every(isNewAdult) && picked.some(isAdult);
   $("lsCount").textContent = `${picked.length}頭を選択中`;
+  if ($("lsFem")) $("lsFem").innerHTML = femaleCandsHtml(picked);
   const opt = { newAdult: $("lsNew").checked, additive: $("lsAdd").checked };
   $("lsTitle").value = picked.length ? listingTitle(picked, opt) : "";
   $("lsBody").value = picked.length ? listingText(picked, opt) : "";
@@ -5023,6 +5094,7 @@ document.addEventListener("change", e => {
   if (id === "spQr") { state.spQr = e.target.checked; return updateSp(); }
   if (["spStart", "spFrom", "spTo"].includes(id)) return updateSp();
   if (e.target.classList.contains("ls-pick")) return updateListing(true);
+  if (e.target.classList.contains("ls-fem")) return toggleFemaleCand(e.target.dataset.id, e.target.checked);
   if (id === "lsNew" || id === "lsAdd") return updateListing();
   if (id === "listingTemplate") {
     const v = e.target.value.trim();
